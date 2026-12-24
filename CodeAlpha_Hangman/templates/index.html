@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Hangman Game</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}" />
+</head>
+<body>
+  <div class="bg-orb orb-1" aria-hidden="true"></div>
+  <div class="bg-orb orb-2" aria-hidden="true"></div>
+  <div class="bg-orb orb-3" aria-hidden="true"></div>
+
+  <main class="app-shell">
+    <section class="glass-container">
+      <!-- Header -->
+      <header class="game-header">
+        <div class="title-badge">Python &amp; Flask Edition</div>
+        <h1>HANGMAN GAME</h1>
+        <p class="subtitle">Guess the word before you run out of chances!</p>
+      </header>
+
+      <!-- Stats Bar -->
+      <section class="stats-grid" aria-label="Game statistics">
+        <div class="stat-card stat-attempts">
+          <span class="stat-label">Remaining Attempts</span>
+          <span class="stat-value" id="attemptsCounter">6/6</span>
+        </div>
+        <div class="stat-card stat-score">
+          <span class="stat-label">Score</span>
+          <span class="stat-value" id="scoreCounter">0</span>
+        </div>
+        <div class="stat-card stat-streak">
+          <span class="stat-label">Win Streak</span>
+          <span class="stat-value" id="streakCounter">0</span>
+        </div>
+        <div class="stat-card stat-progress">
+          <span class="stat-label">Word Progress</span>
+          <div class="progress-row">
+            <div class="progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="progressBarTrack">
+              <div class="progress-fill" id="progressBarFill"></div>
+            </div>
+            <span class="progress-text" id="progressText">0%</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Main Game Area -->
+      <section class="game-board">
+        <!-- Left: Hangman SVG -->
+        <div class="glass-card hangman-card">
+          <svg
+            id="hangmanSvg"
+            viewBox="0 0 240 240"
+            class="hangman-svg"
+            role="img"
+            aria-label="Hangman drawing"
+          >
+            <!-- Gallows -->
+            <line x1="25" y1="215" x2="145" y2="215" class="gallows-part" />
+            <line x1="65" y1="215" x2="65" y2="30" class="gallows-part" />
+            <line x1="65" y1="30" x2="165" y2="30" class="gallows-part" />
+            <line x1="65" y1="62" x2="97" y2="30" class="gallows-part" />
+            <line x1="165" y1="30" x2="165" y2="58" class="gallows-part rope" />
+
+            <!-- 6 Hangman Body Parts -->
+            <circle cx="165" cy="78" r="20" class="body-part" id="part-0" />
+            <line x1="165" y1="98" x2="165" y2="150" class="body-part" id="part-1" />
+            <line x1="165" y1="110" x2="137" y2="134" class="body-part" id="part-2" />
+            <line x1="165" y1="110" x2="193" y2="134" class="body-part" id="part-3" />
+            <line x1="165" y1="150" x2="141" y2="188" class="body-part" id="part-4" />
+            <line x1="165" y1="150" x2="189" y2="188" class="body-part" id="part-5" />
+
+            <!-- Face expressions shown on win/loss -->
+            <g id="faceLost" class="face-expression">
+              <line x1="156" y1="72" x2="161" y2="77" />
+              <line x1="161" y1="72" x2="156" y2="77" />
+              <line x1="169" y1="72" x2="174" y2="77" />
+              <line x1="174" y1="72" x2="169" y2="77" />
+              <path d="M 157 88 Q 165 81 173 88" fill="none" />
+            </g>
+            <g id="faceWon" class="face-expression">
+              <circle cx="158" cy="74" r="2" />
+              <circle cx="172" cy="74" r="2" />
+              <path d="M 157 84 Q 165 92 173 84" fill="none" />
+            </g>
+          </svg>
+        </div>
+
+        <!-- Right: Word, Guessed Lists, Controls -->
+        <div class="word-panel">
+          <div class="glass-card word-card">
+            <div class="word-display" id="wordDisplay" aria-live="polite"></div>
+            <p class="feedback-banner" id="feedbackBanner" role="status" aria-live="polite">
+              Pick a letter or type on your keyboard!
+            </p>
+          </div>
+
+          <div class="guessed-lists">
+            <div class="glass-card guessed-card correct-card">
+              <h2>Correct Letters</h2>
+              <div class="letter-chips" id="correctLettersList">
+                <span class="empty-note">None yet</span>
+              </div>
+            </div>
+            <div class="glass-card guessed-card incorrect-card">
+              <h2>Incorrect Letters</h2>
+              <div class="letter-chips" id="incorrectLettersList">
+                <span class="empty-note">None yet</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="action-buttons">
+            <button type="button" class="btn btn-hint" id="hintBtn">
+              Use Hint
+            </button>
+            <button type="button" class="btn btn-restart" id="restartBtn">
+              Restart Game
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- On-Screen Keyboard (A-Z) -->
+      <section class="glass-card keyboard-section" aria-label="On-screen alphabet keyboard">
+        <div class="keyboard-grid" id="keyboardGrid"></div>
+      </section>
+
+      <!-- Game Instructions -->
+      <section class="glass-card instructions-card" aria-label="Game instructions">
+        <h2>How to Play</h2>
+        <ul class="instructions-list">
+          <li>Click any letter button (A–Z) or press keys on your physical keyboard to guess.</li>
+          <li>Correct guesses turn <strong class="text-green">green</strong> and reveal matching letters (+10 pts each).</li>
+          <li>Incorrect guesses turn <strong class="text-red">red</strong> and add a part to the hangman (max 6 mistakes).</li>
+          <li>Use <strong>Use Hint</strong> once per round to reveal a random hidden letter.</li>
+          <li>Win rounds consecutively to build your <strong>Win Streak</strong> and earn bonus points!</li>
+        </ul>
+      </section>
+    </section>
+  </main>
+
+  <!-- Win / Lose Popup Modal -->
+  <div class="modal-backdrop" id="resultModal" role="dialog" aria-modal="true" aria-labelledby="modalTitle" hidden>
+    <div class="modal-card" id="modalCard">
+      <div class="confetti-layer" id="confettiLayer" aria-hidden="true"></div>
+      <div class="modal-icon" id="modalIcon">🎉</div>
+      <h2 id="modalTitle">You Won!</h2>
+      <p class="modal-message" id="modalMessage">Awesome job!</p>
+      <div class="modal-answer-box">
+        <span class="answer-label">Correct Word</span>
+        <span class="answer-word" id="modalAnswer">PYTHON</span>
+      </div>
+      <button type="button" class="btn btn-play-again" id="playAgainBtn">
+        Play Again
+      </button>
+    </div>
+  </div>
+
+  <script id="initial-state" type="application/json">{{ initial_state | tojson }}</script>
+  <script src="{{ url_for('static', filename='script.js') }}"></script>
+</body>
+</html>
